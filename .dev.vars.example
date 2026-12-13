@@ -1,0 +1,4 @@
+DEV_AUTH_MODE=true
+DEV_AUTH_TOKEN=replace-with-a-long-random-local-token
+DEV_AUTH_EMAIL=developer@localhost
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000

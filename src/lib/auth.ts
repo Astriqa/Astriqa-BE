@@ -1,7 +1,9 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import type { MiddlewareHandler } from "hono";
+import { getCookie } from "hono/cookie";
 import type { AccessIdentity, ApiVariables, AppEnv } from "../types";
 import { jsonError } from "./http";
+import { readSession } from "./session";
 
 const jwksByDomain = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
@@ -20,7 +22,7 @@ function identityFromClaims(claims: JWTPayload): AccessIdentity | null {
   const subject = typeof claims.sub === "string" ? claims.sub : "";
   const name = typeof claims.name === "string" ? claims.name : email;
   if (!subject || !email) return null;
-  return { subject, email, name };
+  return { subject, email, name, role: "member" };
 }
 
 export const requireIdentity: MiddlewareHandler<{ Bindings: AppEnv; Variables: ApiVariables }> = async (c, next) => {
@@ -31,9 +33,15 @@ export const requireIdentity: MiddlewareHandler<{ Bindings: AppEnv; Variables: A
   // Wrangler does not upload .dev.vars during deployment.
   if (c.env.DEV_AUTH_MODE === "true" && c.env.DEV_AUTH_TOKEN && bearer === c.env.DEV_AUTH_TOKEN) {
     const email = (c.env.DEV_AUTH_EMAIL || "developer@localhost").toLowerCase();
-    c.set("identity", { subject: `local:${email}`, email, name: email });
+    c.set("identity", { subject: `local:${email}`, email, name: email, role: email === (c.env.ADMIN_EMAIL || "").toLowerCase() ? "admin" : "member" });
     await next();
     return;
+  }
+
+  const sessionToken = getCookie(c, "astriqa_session");
+  if (sessionToken && c.env.SESSION_SECRET) {
+    const identity = await readSession(sessionToken, c.env.SESSION_SECRET);
+    if (identity) { c.set("identity", identity); await next(); return; }
   }
 
   if (!c.env.TEAM_DOMAIN || !c.env.POLICY_AUD) {
@@ -53,6 +61,7 @@ export const requireIdentity: MiddlewareHandler<{ Bindings: AppEnv; Variables: A
     });
     const identity = identityFromClaims(payload);
     if (!identity) return c.json({ error: { code: "INVALID_IDENTITY", message: "The Access token has no user identity." } }, 401);
+    identity.role = identity.email === (c.env.ADMIN_EMAIL || "").toLowerCase() ? "admin" : "member";
     c.set("identity", identity);
   } catch {
     return c.json({ error: { code: "INVALID_ACCESS_TOKEN", message: "The Cloudflare Access token could not be verified." } }, 401);

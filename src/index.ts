@@ -4,6 +4,7 @@ import { requireIdentity } from "./lib/auth";
 import { jsonError } from "./lib/http";
 import { leads } from "./routes/leads";
 import { tasks } from "./routes/tasks";
+import { auth } from "./routes/auth";
 import type { ApiVariables, AppEnv } from "./types";
 
 type Api = { Bindings: AppEnv; Variables: ApiVariables };
@@ -24,6 +25,7 @@ app.use("/api/*", cors({
 }));
 
 app.get("/api/health", (c) => c.json({ ok: true, service: "astriqa-api" }));
+app.route("/api/auth", auth);
 
 app.use("/api/*", requireIdentity);
 app.route("/api/leads", leads);

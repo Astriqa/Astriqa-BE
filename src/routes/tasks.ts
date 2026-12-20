@@ -9,15 +9,19 @@ export const tasks = new Hono<Api>();
 tasks.get("/", async (c) => {
   const orgId = c.env.ORGANIZATION_ID || "main";
   const limit = parseLimit(c.req.query("limit"));
+  const rawOffset = Number(c.req.query("offset") || 0);
+  const offset = Number.isInteger(rawOffset) && rawOffset > 0 ? Math.min(rawOffset, 10000) : 0;
   const status = c.req.query("status");
   if (status && !["open", "done"].includes(status)) return jsonError(400, "INVALID_STATUS", "Status must be 'open' or 'done'.");
   const values: Array<string | number> = [orgId];
   const statusSql = status ? "AND done = ?" : "";
   if (status) values.push(status === "done" ? 1 : 0);
-  values.push(limit);
-  const result = await c.env.DB.prepare(`SELECT id, lead_id AS leadId, title, subtitle, type, due_at AS due, priority, done, created_by_email AS createdByEmail, created_at AS createdAt FROM tasks WHERE organization_id = ? ${statusSql} ORDER BY done ASC, due_at ASC LIMIT ?`)
-    .bind(...values).all();
-  return c.json({ items: result.results });
+  const [result, count] = await Promise.all([
+    c.env.DB.prepare(`SELECT id, lead_id AS leadId, title, subtitle, type, due_at AS due, priority, done, created_by_email AS createdByEmail, created_at AS createdAt FROM tasks WHERE organization_id = ? ${statusSql} ORDER BY done ASC, due_at ASC LIMIT ? OFFSET ?`)
+      .bind(...values, limit, offset).all(),
+    c.env.DB.prepare(`SELECT COUNT(*) AS total FROM tasks WHERE organization_id = ? ${statusSql}`).bind(...values).first<{ total: number }>(),
+  ]);
+  return c.json({ items: result.results, total: count?.total ?? 0, limit, offset });
 });
 
 tasks.post("/", async (c) => {

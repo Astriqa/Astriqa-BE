@@ -2,3 +2,9 @@ DEV_AUTH_MODE=true
 DEV_AUTH_TOKEN=replace-with-a-long-random-local-token
 DEV_AUTH_EMAIL=developer@localhost
 CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+SESSION_SECRET=replace-with-at-least-32-random-characters
+ADMIN_EMAIL=admin@astriqa.local
+ADMIN_NAME=Astriqa Admin
+ADMIN_PASSWORD=replace-with-a-unique-password-of-at-least-12-characters
+# Production first-admin setup only; do not expose this value in frontend builds.
+ADMIN_BOOTSTRAP_SECRET=replace-with-a-different-random-secret

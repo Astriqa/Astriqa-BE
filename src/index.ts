@@ -5,6 +5,7 @@ import { jsonError } from "./lib/http";
 import { leads } from "./routes/leads";
 import { tasks } from "./routes/tasks";
 import { auth } from "./routes/auth";
+import { ai } from "./routes/ai";
 import type { ApiVariables, AppEnv } from "./types";
 
 type Api = { Bindings: AppEnv; Variables: ApiVariables };
@@ -30,6 +31,7 @@ app.route("/api/auth", auth);
 app.use("/api/*", requireIdentity);
 app.route("/api/leads", leads);
 app.route("/api/tasks", tasks);
+app.route("/api/ai", ai);
 
 app.notFound((c) => jsonError(404, "NOT_FOUND", "The requested API route does not exist."));
 app.onError((error, c) => {

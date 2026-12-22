@@ -6,11 +6,12 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "observability": { "enabled": true },
+  "ai": { "binding": "AI", "remote": true },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "astriqa-db",
-      "database_id": "00000000-0000-4000-8000-000000000000",
+      "database_id": "fbb21a53-8858-4a50-bf4b-5c4605dfcc82",
       "migrations_dir": "migrations"
     }
   ],

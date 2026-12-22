@@ -45,6 +45,10 @@ Không đặt Access secrets hoặc token production trong file cấu hình đư
 
 Migration `0002_clear_legacy_crm_data.sql` xóa toàn bộ activities, tasks và leads cũ theo yêu cầu. Migration này đã chạy trên D1 local; khi áp dụng lần đầu lên D1 remote hiện có, nó cũng sẽ xóa dữ liệu ở đó. Admin đầu tiên production được tạo một lần qua `POST /api/auth/setup` bằng `ADMIN_BOOTSTRAP_SECRET`, sau đó endpoint từ chối tạo thêm admin.
 
+## AI trợ lý
+
+Worker gọi Workers AI qua binding `AI`, dùng `@cf/meta/llama-3.1-8b-instruct` với JSON mode. `POST /api/ai/leads/:id/assist` nhận `mode: review | draft_email | draft_zalo`; dữ liệu gửi tới model chỉ gồm ngữ cảnh lead và tối đa sáu hoạt động gần nhất. Trường email/số điện thoại không được gửi; mẫu email và số điện thoại phổ biến trong tiêu đề/ghi chú hoạt động được che trước khi gửi. AI chỉ trả đề xuất, không tự sửa hồ sơ hoặc gửi tin. Chạy API thường bằng `npm run dev`; để bật inference thật, đặt `CLOUDFLARE_API_TOKEN` rồi chạy `npm run dev:ai`. Cả khi chạy local, inference vẫn kết nối Cloudflare và dùng quota AI. Sau khi đổi binding, chạy `npm run types`.
+
 ## API hiện có
 
 - `GET /api/health` — kiểm tra trạng thái, không yêu cầu đăng nhập.
@@ -53,5 +57,6 @@ Migration `0002_clear_legacy_crm_data.sql` xóa toàn bộ activities, tasks và
 - `POST /api/leads/:id/activities` — thêm hoạt động vào lịch sử lead.
 - `GET /api/tasks?status=open|done&limit=&offset=`, `POST /api/tasks`, `PATCH /api/tasks/:id` — quản lý nhắc việc.
 - `GET /api/auth/status`, `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `POST /api/auth/setup` — bootstrap admin đầu tiên và quản lý phiên đăng nhập.
+- `POST /api/ai/leads/:id/assist` — phân tích lead, đề xuất bước tiếp theo/câu hỏi hoặc tạo bản nháp email/Zalo.
 
 Mỗi truy vấn dữ liệu được giới hạn theo `ORGANIZATION_ID`. FE dùng `NEXT_PUBLIC_API_URL` để kết nối Worker. API yêu cầu Cloudflare Access trong production; môi trường local hỗ trợ bearer token khi bật `DEV_AUTH_MODE=true`.
